@@ -1,0 +1,17 @@
+{
+  "name": "chess-study",
+  "version": "1.0.0",
+  "description": "매일 과제가 나오는 체스 학습 사이트",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "check": "node tools/check-content.mjs"
+  },
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "chess.js": "^1.4.0",
+    "chessground": "^9.2.1",
+    "stockfish": "^19.0.2"
+  },
+  "private": true
+}

@@ -1,0 +1,21 @@
+// 외워 둘 만한 명국. notes: 반수 번호(1부터) → 설명
+export const GAMES = [
+  { id: 'opera', name: '오페라 게임', who: '모피 – 브라운슈바이크 공작과 이수아르 백작', year: 1858, why: '모든 말을 빨리 꺼내는 것이 얼마나 강한지 보여 줍니다.',
+    moves: 'e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#',
+    notes: { 13: '퀸이 f7과 b7을 함께 노립니다.', 19: '나이트를 주고 킹 앞을 엽니다.', 23: '캐슬링이 곧 공격입니다.', 25: '핀에 걸린 말을 하나씩 떼어 냅니다.', 31: '퀸까지 주고 마지막 룩이 끝냅니다.' } },
+  { id: 'legal', name: '레갈의 메이트', who: '레갈 – 생 브리', year: 1750, why: '핀에 걸린 나이트가 움직이는 가장 오래된 본보기입니다.',
+    moves: 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#',
+    notes: { 9: '퀸을 내줍니다.', 13: '작은 말 셋이 함께 메이트합니다.' } },
+  { id: 'reti', name: '레티의 더블 체크', who: '레티 – 타르타코버', year: 1910, why: '더블 체크의 힘을 열한 수에 보여 줍니다.',
+    moves: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Qd3 e5 dxe5 Qa5+ Bd2 Qxe5 O-O-O Nxe4 Qd8+ Kxd8 Bg5+ Kc7 Bd8#',
+    notes: { 15: 'e4 나이트를 미끼로 둡니다.', 17: '퀸 희생입니다.', 19: '룩과 비숍의 더블 체크입니다.' } },
+  { id: 'immortal', name: '불멸의 게임', who: '안데르센 – 키제리츠키', year: 1851, why: '룩 둘과 퀸을 주고 작은 말들로 이깁니다.',
+    moves: 'e4 e5 f4 exf4 Bc4 Qh4+ Kf1 b5 Bxb5 Nf6 Nf3 Qh6 d3 Nh5 Nh4 Qg5 Nf5 c6 g4 Nf6 Rg1 cxb5 h4 Qg6 h5 Qg5 Qf3 Ng8 Bxf4 Qf6 Nc3 Bc5 Nd5 Qxb2 Bd6 Bxg1 e5 Qxa1+ Ke2 Na6 Nxg7+ Kd8 Qf6+ Nxf6 Be7#',
+    notes: { 21: '비숍을 주고 공격 시간을 벌었습니다.', 35: '룩 둘을 모두 내줍니다.', 37: '흑 퀸이 돌아올 길을 폰 하나로 끊습니다.', 43: '퀸까지 주고 끝냅니다.' } },
+  { id: 'evergreen', name: '상록수 게임', who: '안데르센 – 뒤프레슨', year: 1852, why: '에반스 갬빗의 공격과 마지막 조합이 아름답습니다.',
+    moves: 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O d3 Qb3 Qf6 e5 Qg6 Re1 Nge7 Ba3 b5 Qxb5 Rb8 Qa4 Bb6 Nbd2 Bb7 Ne4 Qf5 Bxd3 Qh5 Nf6+ gxf6 exf6 Rg8 Rad1 Qxf3 Rxe7+ Nxe7 Qxd7+ Kxd7 Bf5+ Ke8 Bd7+ Kf8 Bxe7#',
+    notes: { 7: '폰을 주고 시간을 얻습니다.', 33: '나이트를 주고 e 줄을 엽니다.', 39: '마지막 조합이 시작됩니다.', 41: '퀸 희생입니다.' } },
+  { id: 'century', name: '세기의 대국', who: '번 – 피셔', year: 1956, why: '열세 살 피셔가 퀸을 주고 이긴 판입니다. 말들의 협력을 보세요.',
+    moves: 'Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5 Qb3 dxc4 Qxc4 c6 e4 Nbd7 Rd1 Nb6 Qc5 Bg4 Bg5 Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ Kf1 Nc3+ Kg1 axb6 Qb4 Ra4 Qxb6 Nxd1 h3 Rxa2 Kh2 Nxf2 Re1 Rxe1 Qd8+ Bf8 Nxe1 Bd5 Nf3 Ne4 Qb8 b5 h4 h5 Ne5 Kg7 Kg1 Bc5+ Kf1 Ng3+ Ke1 Bb4+ Kd1 Bb3+ Kc1 Ne2+ Kb1 Nc3+ Kc1 Rc2#',
+    notes: { 22: '나이트를 구석으로 던집니다. 잡으면 백이 무너집니다.', 34: '퀸을 내주는 유명한 수입니다.', 36: '킹이 왔다 갔다 하는 동안 말을 줍습니다.', 82: '룩, 비숍 둘, 나이트가 함께 끝냅니다.' } },
+];
