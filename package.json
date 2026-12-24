@@ -11,6 +11,8 @@
   "devDependencies": {
     "chess.js": "^1.4.0",
     "chessground": "^9.2.1",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
     "stockfish": "^19.0.2"
   },
   "private": true

@@ -28,11 +28,14 @@ export function load() {
   if (!raw) return;
   try { S = parseState(raw); } catch { broken = true; localStorage.setItem(KEY + '-broken', raw); }
 }
-export function save() {
+let hook = () => {};
+export const onSave = (fn) => { hook = fn; };   // 계정이 있으면 저장할 때마다 알려 준다
+export function save({ quiet = false } = {}) {
+  if (!quiet) { S.at = Date.now(); hook(); }
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
   catch { S.games = S.games.slice(0, 5); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } }
 }
-export function replaceState(next) { S = next; save(); }
+export function replaceState(next, opt) { S = next; save(opt); }
 
 // 실력 점수: 엘로 방식. 처음 30문제는 크게 움직인다.
 export function rate(rating, puzzleRating, won, solved) {

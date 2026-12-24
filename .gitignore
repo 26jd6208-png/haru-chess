@@ -1,3 +1,5 @@
 node_modules/
 raw/
 .claude/
+dev.db*
+.wrangler/

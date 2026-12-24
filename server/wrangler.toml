@@ -1,0 +1,11 @@
+name = "haru-chess"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGINS = "https://26jd6208-png.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "haru-chess"
+database_id = "여기에 만든 데이터베이스 번호"
