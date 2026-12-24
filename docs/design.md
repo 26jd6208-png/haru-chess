@@ -36,7 +36,8 @@ chessground·Stockfish 가 GPL-3 라 사이트 코드도 GPL-3 로 공개한다.
 - 15분에 한 곳에서 10번 틀리면 막는다.
 - server/api.mjs 를 Cloudflare Worker(D1)와 개발용 서버가 같이 쓴다. js/config.js 의 LIVE 가 비어 있으면 공개 사이트에서 로그인이 숨는다.
 
-### 저장소 켜기 (Cloudflare 계정이 생긴 뒤 한 번)
+### 저장소 (2026-12-24 켬)
+서버 코드를 고쳤으면 `server/` 에서 `npx wrangler deploy`. 처음부터 다시 만들 때:
 `server/` 에서: `npx wrangler login` → `npx wrangler d1 create haru-chess` → 나온 번호를 wrangler.toml 에 → `npx wrangler d1 execute haru-chess --remote --file schema.sql` → `npx wrangler deploy` → 나온 주소를 js/config.js 의 LIVE 에.
 
 ## 기록 옮기기 (서버 없음)
