@@ -4,7 +4,7 @@ import { Chess } from '../../vendor/chess.js';
 import { makeBoard, moveUci } from '../board.js';
 import { search, evalText } from '../engine.js';
 import { reviewGame, takeaways, MARKS, BAD, winPct, follow } from '../review.js';
-import { h, fill, btn, head, link, pct } from '../ui.js';
+import { h, fill, btn, head, link, pct, copyText } from '../ui.js';
 import { playTabs } from './play.js';
 
 const START = new Chess().fen();
@@ -159,7 +159,7 @@ function bench(el, { start, sans, game: g, note }) {
     })), msg);
     fill(tools, h('div', { class: 'row' }, main.length > 0 && btn(rv ? '다시 분석' : '경기 전체 분석', analyse, rv ? '' : 'primary'),
       h('a', { class: 'btn', href: '#', onclick: (e) => { e.preventDefault(); location.hash = `#/play?fen=${encodeURIComponent(fenNow())}&side=${fenNow().split(' ')[1] === 'w' ? 'white' : 'black'}`; } }, '여기부터 봇과 두기'),
-      btn('기보 복사', async (e) => { const c = new Chess(start); main.forEach((m) => c.move(m.san)); try { await navigator.clipboard.writeText(c.pgn()); e.target.textContent = '복사했습니다'; } catch { e.target.textContent = '복사하지 못했습니다'; } })), imp);
+      btn('기보 복사', async (e) => { const c = new Chess(start); main.forEach((m) => c.move(m.san)); if (await copyText(c.pgn())) e.target.textContent = '복사했습니다'; })), imp);
   }
   const back = () => { if (side.length) { side.pop(); show(); } else go(at - 1); }, fwd = () => { if (!side.length) go(at + 1); };
   const key = (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft') { e.preventDefault(); back(); } if (e.key === 'ArrowRight') { e.preventDefault(); fwd(); } };

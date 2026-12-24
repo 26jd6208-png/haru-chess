@@ -62,6 +62,17 @@ export function finishCard(title, lines, extra = []) {
   return card;
 }
 
+// 복사. 권한이 막힌 브라우저에서는 옛 방식으로, 그것도 안 되면 글을 띄워 직접 복사하게 한다. → 저절로 복사됐나
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 방법으로 */ }
+  const area = h('textarea', { rows: 7, readonly: true, 'aria-label': '복사할 글' }); area.value = text;
+  const d = h('dialog', { class: 'ask' }, h('p', {}, '저절로 복사하지 못했습니다. 아래 글이 모두 골라져 있으니 Ctrl+C를 누르세요. 폰에서는 글을 길게 눌러 복사하세요.'), area, h('div', { class: 'row' }, btn('닫기', () => d.close(), 'primary')));
+  d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); area.focus(); area.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* 직접 복사하게 둔다 */ }
+  if (ok) d.close();
+  return ok;
+}
+
 // 되돌릴 수 없는 일 앞에서 한 번 묻는 창
 export function confirmBox(text, yes, onYes) {
   const d = h('dialog', { class: 'ask' }, h('p', {}, text), h('div', { class: 'row' }, btn(yes, () => { d.close(); onYes(); }, 'danger'), btn('그만두기', () => d.close())));

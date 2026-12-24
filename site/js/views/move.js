@@ -7,7 +7,7 @@ import { pack, unpack } from '../pack.js';
 import { cleanState } from '../clean.js';
 import { merge } from '../merge.js';
 import { loadTheme } from '../puzzle.js';
-import { h, fill, btn, head, link, say } from '../ui.js';
+import { h, fill, btn, head, link, say, copyText } from '../ui.js';
 
 const linkOf = (code) => `${SITE}#/move?d=${code}`;
 const missing = (left) => left.length > 0 && h('p', { class: 'sub' }, `길이를 줄이느라 빠지는 것: ${left.join(', ')}. 전부 옮기려면 파일을 쓰세요.`);
@@ -47,7 +47,7 @@ export default function move(el, _args, query) {
       small && h('div', { class: 'way' }, h('h3', {}, '폰으로 보내기: QR 찍기'), h('p', {}, '폰의 기본 카메라로 찍고, 뜨는 주소를 누르세요. 화면을 밝게 하고 QR이 화면에 꽉 차게 대면 잘 찍힙니다.'), h('div', { class: 'qr' }, qrSvg(linkOf(small.code))), missing(small.left)),
       h('div', { class: 'way' }, h('h3', {}, 'PC나 다른 기기로 보내기'), h('p', {}, '카카오톡 "나와의 채팅"이나 메일로 나에게 보낸 다음, 받을 기기에서 열거나 붙여 넣으세요.'),
         h('div', { class: 'row' }, long && navigator.share && btn('메시지로 보내기', async () => { try { await navigator.share({ text: words }); } catch (e) { if (e.name !== 'AbortError') say(note, '보내기 창을 열지 못했습니다. 코드 복사를 쓰세요.', 'bad'); } }, 'primary'),
-          long && btn('메시지 복사', async () => { try { await navigator.clipboard.writeText(words); say(note, '복사했습니다. 나에게 보내는 채팅에 붙여 넣으세요.', 'good'); } catch { say(note, '복사하지 못했습니다. 파일로 저장을 쓰세요.', 'bad'); } }, navigator.share ? '' : 'primary'), btn('파일로 저장', backup)), note, long && missing(long.left)));
+          long && btn('메시지 복사', async () => { say(note, ''); if (await copyText(words)) say(note, '복사했습니다. 나에게 보내는 채팅에 붙여 넣으세요.', 'good'); }, navigator.share ? '' : 'primary'), btn('파일로 저장', backup)), note, long && missing(long.left)));
   }
 
   async function receive(read) {
