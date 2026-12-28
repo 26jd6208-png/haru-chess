@@ -1,5 +1,5 @@
 import { S, save, dayKey, addDays, streak, dueReviews } from '../store.js';
-import { todayPlan, previewPlan, makePlan } from '../plan.js';
+import { todayPlan, previewPlan, makePlan, isGameDay } from '../plan.js';
 import { h, btn, link } from '../ui.js';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
@@ -28,7 +28,7 @@ export default function today(el) {
   el.append(
     h('section', { class: 'today' },
       h('div', { class: 'sheet-head' },
-        h('div', {}, h('h1', {}, nice(day)), h('p', { class: 'sub' }, left.length ? `남은 과제 ${left.length}개, 약 ${left.reduce((a, t) => a + t.min, 0)}분` : '오늘 과제를 모두 끝냈습니다.')),
+        h('div', {}, h('h1', {}, nice(day)), h('p', { class: 'label' }, `${isGameDay(S, day) ? '대국하는 날' : '공부하는 날'} · 대국은 화, 목, 토`), h('p', { class: 'sub' }, left.length ? `남은 과제 ${left.length}개, 약 ${left.reduce((a, t) => a + t.min, 0)}분` : '오늘 과제를 모두 끝냈습니다.')),
         h('dl', { class: 'facts' }, h('div', {}, h('dt', {}, '실력'), h('dd', {}, S.rating)), h('div', {}, h('dt', {}, '연속'), h('dd', {}, `${streak(S, day)}일`)), h('div', {}, h('dt', {}, '복습 대기'), h('dd', {}, dueReviews(S, day).length)))),
       sheet(plan, { current }),
       current ? h('div', { class: 'go' }, h('a', { class: 'btn primary big', href: '#/' + current.go }, plan.tasks.some((t) => t.done) ? `다음 과제: ${current.title}` : `첫 과제 시작: ${current.title}`))

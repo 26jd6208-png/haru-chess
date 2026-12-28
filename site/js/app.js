@@ -4,15 +4,16 @@ import today from './views/today.js';
 import { lessons, lesson, openings, opening, endgames, endgame } from './views/learn.js';
 import { puzzles, review, rush, placement } from './views/puzzles.js';
 import train from './views/train.js';
+import safe from './views/safe.js';
 import play from './views/play.js';
-import analysis, { games, game } from './views/analysis.js';
+import analysis, { games, game, mine } from './views/analysis.js';
 import stats from './views/stats.js';
 import account from './views/account.js';
 import move from './views/move.js';
 import * as A from './account.js';
 
-const ROUTES = { '': today, lessons, lesson, openings, opening, endgames, endgame, puzzles, review, rush, test: placement, train, play, analysis, games, game, stats, account, move };
-const NAV = [['', '오늘', ['']], ['lessons', '배우기', ['lessons', 'lesson', 'openings', 'opening', 'endgames', 'endgame']], ['puzzles', '훈련', ['puzzles', 'review', 'rush', 'train']], ['play', '대국', ['play', 'analysis', 'games', 'game']], ['stats', '기록', ['stats', 'test', 'account', 'move']]];
+const ROUTES = { '': today, lessons, lesson, openings, opening, endgames, endgame, puzzles, review, rush, safe, mine, test: placement, train, play, analysis, games, game, stats, account, move };
+const NAV = [['', '오늘', ['']], ['lessons', '배우기', ['lessons', 'lesson', 'openings', 'opening', 'endgames', 'endgame']], ['puzzles', '훈련', ['puzzles', 'review', 'rush', 'safe', 'train']], ['play', '대국', ['play', 'analysis', 'games', 'game', 'mine']], ['stats', '기록', ['stats', 'test', 'account', 'move']]];
 const main = document.getElementById('view'), nav = document.getElementById('nav');
 let leave;
 

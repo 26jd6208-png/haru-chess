@@ -262,15 +262,20 @@ export function summarize(moves) {
   return { w: one('w'), b: one('b'), turning };
 }
 
-// 이번 판에서 배울 점: 내 실수에서 되풀이된 것 → 연습할 주제
-export function takeaways(review, side) {
-  const bad = review.moves.filter((m) => m.side === side && ['mistake', 'miss', 'blunder'].includes(m.mark)), out = [];
-  const add = (n, text, go) => n && out.push({ n, text, go });
-  add(bad.filter((m) => /잡힙니다/.test(m.text)).length, '말이 공짜로 잡힌 장면이 있습니다. 두기 전에 지켜지지 않은 내 말을 세어 보세요.', 'puzzles/hangingPiece/8');
-  add(bad.filter((m) => /포크/.test(m.text)).length, '포크와 관련된 실수가 있습니다.', 'puzzles/fork/8');
-  add(bad.filter((m) => /메이트/.test(m.text)).length, '메이트를 놓치거나 허용했습니다.', 'puzzles/mateIn2/8');
-  add(bad.filter((m) => m.mark === 'miss' || /기회를 놓쳤/.test(m.text)).length, '상대 실수를 벌줄 기회를 놓쳤습니다. 상대가 둘 때마다 "무엇이 풀렸나"를 보세요.', 'puzzles/crushing/8');
-  add(bad.filter((m) => m.phase === 'end').length, '엔드게임에서 흔들렸습니다.', 'endgames');
-  add(bad.filter((m) => m.phase === 'open').length, '오프닝에서 손해를 봤습니다.', 'openings');
-  return out.sort((a, b) => b.n - a.n).slice(0, 3);
+// 내 실수의 종류를 센다 → { big: 큰 실수, bad: 큰 실수·실수·놓친 기회, th: {종류: 횟수} }. 판에 저장해 두고 다음 과제를 정할 때 쓴다.
+export const SLIPS = {
+  safe: ['말이 공짜로 잡힌 장면이 있습니다. 두기 전에 지켜지지 않은 내 말을 세어 보세요.', 'safe/5', '공짜로 잡힌 말'],
+  fork: ['포크와 관련된 실수가 있습니다.', 'puzzles/fork/8', '포크'],
+  mateIn2: ['메이트를 놓치거나 허용했습니다.', 'puzzles/mateIn2/8', '메이트'],
+  crushing: ['상대 실수를 벌줄 기회를 놓쳤습니다. 상대가 둘 때마다 "무엇이 풀렸나"를 보세요.', 'puzzles/crushing/8', '놓친 기회'],
+  end: ['엔드게임에서 흔들렸습니다.', 'endgames', '엔드게임'],
+  open: ['오프닝에서 손해를 봤습니다.', 'openings', '오프닝'],
+};
+export const myBad = (review, side) => review.moves.filter((m) => m.side === side && ['mistake', 'miss', 'blunder'].includes(m.mark));
+export function slips(review, side) {
+  const bad = myBad(review, side), n = (f) => bad.filter(f).length;
+  const th = { safe: n((m) => /잡힙니다/.test(m.text)), fork: n((m) => /포크/.test(m.text)), mateIn2: n((m) => /메이트/.test(m.text)), crushing: n((m) => m.mark === 'miss' || /기회를 놓쳤/.test(m.text)), end: n((m) => m.phase === 'end'), open: n((m) => m.phase === 'open') };
+  return { big: n((m) => m.mark === 'blunder'), bad: bad.length, th: Object.fromEntries(Object.entries(th).filter(([, v]) => v)) };
 }
+// 이번 판에서 배울 점: 많이 되풀이된 실수부터 셋
+export const takeaways = (review, side) => Object.entries(slips(review, side).th).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => ({ text: SLIPS[k][0], go: SLIPS[k][1] }));

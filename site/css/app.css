@@ -52,6 +52,8 @@ main { max-width: 1200px; margin: 0 auto; padding: 28px 20px 48px; }
 .field { display: grid; gap: 4px; font-weight: 600; } .field small { font-weight: 400; } .field input { min-height: 46px; padding: 8px 12px; font: 400 1rem var(--sans); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; } .check { display: flex; gap: 8px; align-items: center; min-height: 32px; } .check input { width: 18px; height: 18px; accent-color: var(--green); }
 .note { background: var(--carbon); border: 1px solid var(--carbon-rule); padding: 12px 14px; } .btn:disabled { opacity: .55; cursor: default; }
 
+.slips { display: flex; gap: 2px; align-items: end; list-style: none; padding: 0; margin: 12px 0 0; border-bottom: 0; } .slips li { flex: 1 1 0; max-width: 56px; } .slips a { display: grid; justify-items: center; align-content: end; gap: 4px; min-height: 136px; color: var(--ink); text-decoration: none; } .slips i { width: 18px; min-height: 2px; background: var(--green); border-radius: 4px 4px 0 0; } .slips a:hover i { filter: brightness(1.15); } .slips span { font-size: .75rem; color: var(--muted); border-top: 1px solid var(--rule); width: 100%; text-align: center; padding-top: 4px; }
+
 /* 기록 옮기기 */
 .move { display: grid; gap: 22px; max-width: 46rem; } .move .page-head { margin: 0; } .part { display: grid; gap: 14px; padding-top: 18px; border-top: 2px solid var(--green); } .way { display: grid; gap: 10px; padding-bottom: 12px; }
 .qr { width: min(100%, 580px); border: 1px solid var(--rule); background: #fff; } .qr svg { display: block; width: 100%; height: auto; }

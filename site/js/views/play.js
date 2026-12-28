@@ -37,8 +37,8 @@ export default function play(el, [mode], query) {
       onEnd: (r) => {
         if (r.sans.length < 4) { host.append(h('section', { class: 'finish' }, h('p', {}, '너무 짧아서 기록하지 않았습니다.'), h('div', { class: 'row' }, btn('다시 두기', start, 'primary'), btn('봇 고르기', menu)))); return; }
         const saved = saveGame(r, bot, blind ? 'blind' : 'bot'); finishTask('play');
-        const card = finishCard(r.reason, ['이제 분석할 차례입니다. 어디서 기울었는지 먼저 스스로 짚어 보고 확인하세요.'], [btn('다시 두기', start), btn('봇 고르기', menu)]);
-        card.querySelector('.row').prepend(link('경기 분석 보기', 'game/' + saved.id, 'btn primary')); host.append(card); card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const card = finishCard(r.reason, ['이제 어디서 놓쳤는지 스스로 찾아볼 차례입니다.'], [btn('다시 두기', start), btn('봇 고르기', menu)]);
+        card.querySelector('.row').prepend(link('내 실수 찾기', 'game/' + saved.id, 'btn primary')); host.append(card); card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } });
   }
   menu();

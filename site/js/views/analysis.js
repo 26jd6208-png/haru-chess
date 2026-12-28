@@ -3,8 +3,8 @@ import { S, save, addReview } from '../store.js';
 import { Chess } from '../../vendor/chess.js';
 import { makeBoard, moveUci } from '../board.js';
 import { search, evalText } from '../engine.js';
-import { reviewGame, takeaways, MARKS, BAD, winPct, follow } from '../review.js';
-import { h, fill, btn, head, link, pct, copyText } from '../ui.js';
+import { reviewGame, takeaways, slips, myBad, MARKS, BAD, winPct, follow } from '../review.js';
+import { h, fill, btn, head, link, pct, copyText, sound, finishTask, finishCard } from '../ui.js';
 import { playTabs } from './play.js';
 
 const START = new Chess().fen();
@@ -29,8 +29,15 @@ export function game(el, [id]) {
   return bench(el, { start: g.start, sans: g.sans, game: g });
 }
 
+// 과제 '내 실수 찾기': 아직 스스로 찾아보지 않은 가장 최근 판을 연다
+export function mine(el) {
+  const g = S.games.find((x) => x.found === undefined && (!x.acc || x.slip));
+  if (g) return game(el, [g.id]);
+  el.append(playTabs('games'), head('내 실수 찾기', '한 판 둔 뒤에, 엔진 답을 보기 전에 어디서 놓쳤는지 먼저 짚어 봅니다.'), h('p', { class: 'empty' }, '아직 살펴볼 새 판이 없습니다. 먼저 한 판 두세요.'), link('봇과 두기', 'play', 'btn primary'));
+}
+
 function bench(el, { start, sans, game: g, note }) {
-  let main = [], at = 0, side = [], rv = null, ctl = new AbortController(), engineOn = !g, dead = false, scan = null;
+  let main = [], at = 0, side = [], rv = null, ctl = new AbortController(), engineOn = !g, dead = false, scan = null, quiz = null, closing = false;
   const left = h('div', { class: 'board-col with-eval' }), bar = h('div', { class: 'evalbar', role: 'img' }, h('i')), title = h('div', { class: 'gtitle' });
   const lines = h('div', { class: 'lines' }), list = h('div', { class: 'moves big', role: 'list' }), why = h('div', { class: 'why', 'aria-live': 'polite' }), nav = h('div', { class: 'row nav' }), tools = h('div', { class: 'tools' }), report = h('div', { class: 'report' });
   el.append(title, h('div', { class: 'two wide' }, left, h('section', { class: 'panel' }, why, lines, list, nav, tools)), report);
@@ -51,9 +58,11 @@ function bench(el, { start, sans, game: g, note }) {
       if (!g && !rv && !side.length && at === main.length) { main.push({ ...mv, before: m.before }); at++; paintMoves(); if (at === 1) buttons(); } else side.push(mv);
       setTimeout(show, 0); return true;
     });
+    bar.style.visibility = quiz ? 'hidden' : '';
     explainNow(); markMoves(); think();
   }
   function explainNow() {
+    if (quiz) return paintQuiz();
     const r = !side.length && rv && at ? rv.moves[at - 1] : null; graphCursor();
     if (side.length) { fill(why, h('p', { class: 'label' }, '곁가지로 두어 보는 중'), h('p', { class: 'san' }, side.map((m) => m.san).join(' ')), h('div', { class: 'row' }, btn('한 수 뒤로', () => { side.pop(); show(); }), btn('본 수순으로', () => { side = []; show(); }))); return; }
     if (r) {
@@ -105,7 +114,8 @@ function bench(el, { start, sans, game: g, note }) {
     finally { scan = null; if (!dead) buttons(); }
   }
   function finishReview(ss, ev, bk) {
-    scan = null; rv = reviewGame(start, ss, ev, bk);
+    scan = null; rv = reviewGame(start, ss, ev, bk); const first = g && g.found === undefined && (!g.acc || g.slip);
+    if (g) g.slip ??= slips(rv, g.side[0]);
     if (g && !g.acc) {
       g.acc = { w: rv.summary.w.accuracy, b: rv.summary.b.accuracy };
       // 크게 놓친 내 장면 셋까지 복습 문제로
@@ -115,15 +125,38 @@ function bench(el, { start, sans, game: g, note }) {
       }
       g.added = n;
     }
-    save(); if (dead) return; paintMoves(); paintReport(); buttons(); go(rv.summary.turning[0] ?? 1);   // 승부를 가른 장면부터 보여 준다
+    save(); if (dead) return;
+    const big = first ? myBad(rv, g.side[0]).sort((a, z) => z.loss - a.loss) : [];
+    if (big.length) { const n = Math.min(3, big.length); quiz = { rv, big: big.slice(0, n), rest: big.slice(n), found: [], left: n + 2, note: '' }; rv = null; buttons(); go(0); return; }
+    if (first) { g.found = 0; closing = finishTask('mine'); save(); }
+    reveal();
   }
+  function reveal() { paintMoves(); paintReport(); buttons(); go(rv.summary.turning[0] ?? 1); }   // 승부를 가른 장면부터 보여 준다
+
+  // 답을 보기 전에 스스로 찾기. 크게 놓친 수(최대 셋)를 기보에서 고른다.
+  function paintQuiz() {
+    const q = quiz, me = g.side[0], mv = at && !side.length ? main[at - 1] : null, isMine = !!mv && mv.before.split(' ')[1] === me;
+    const pick = () => {
+      if (q.found.includes(at)) q.note = '이미 찾은 수입니다.';
+      else if (q.big.some((m) => m.ply === at)) { q.found.push(at); q.note = `맞습니다. ${mv.san} 수에서 크게 놓쳤습니다.`; sound('good'); }
+      else if (q.rest.some((m) => m.ply === at)) q.note = '그 수도 실수지만, 더 크게 놓친 수가 있습니다.';
+      else { q.left--; q.note = `${mv.san} 수는 괜찮았습니다.`; sound('bad'); }
+      if (q.found.length === q.big.length || q.left <= 0) done(); else paintQuiz();
+    };
+    fill(why, h('p', { class: 'label' }, '엔진이 분석을 마쳤습니다. 답을 보기 전에'), h('h2', {}, `크게 놓친 내 수 ${q.big.length}개를 찾아보세요`),
+      h('p', {}, '수를 넘기면서 "둔 뒤에 상대가 무엇을 할 수 있었나"를 보세요.'), h('p', { class: 'sub' }, `찾은 수 ${q.found.length}/${q.big.length} · 남은 기회 ${q.left}번`),
+      h('p', { class: 'say', 'aria-live': 'polite' }, q.note), side.length > 0 && h('p', { class: 'sub' }, '곁가지로 두어 보는 중입니다. ◀ 로 돌아오세요.'),
+      h('div', { class: 'row' }, btn(isMine ? `${mv.san}, 이 수가 실수` : '내가 둔 수를 고르세요', pick, 'primary', { disabled: !isMine }), btn('답 보기', done)));
+  }
+  function done() { const q = quiz; quiz = null; rv = q.rv; g.found = q.found.length; closing = finishTask('mine'); save(); reveal(); }
 
   function paintReport() {
+    const card = closing; closing = false;
     const s = rv.summary, me = g?.side[0], name = (c) => (g ? (c === me ? '나' : g.bot) : c === 'w' ? '백' : '흑');
     const row = (k) => h('tr', {}, h('td', { class: 'num' }, s.w.counts[k] || '·'), h('th', { scope: 'row' }, signBadge(k), ' ', MARKS[k].name), h('td', { class: 'num' }, s.b.counts[k] || '·'));
     const phase = (k, t) => h('tr', {}, h('td', { class: 'num' }, pct(s.w.phases[k])), h('th', { scope: 'row' }, t), h('td', { class: 'num' }, pct(s.b.phases[k])));
     const tips = me ? takeaways(rv, me) : [];
-    fill(report, h('h2', {}, '분석 결과'), h('p', { class: 'sub' }, [rv.opening && `오프닝: ${rv.opening}`, g?.reason ?? rv.end].filter(Boolean).join(' · ')), graph(),
+    fill(report, card && finishCard(rv.moves.length && myBad(rv, me).length ? `스스로 찾은 큰 실수 ${g.found}개` : '크게 놓친 수가 없습니다', ['위 기보에서 왜 나빴는지 해설을 읽어 보세요.']), h('h2', {}, '분석 결과'), g?.found !== undefined && myBad(rv, me).length > 0 && h('p', {}, `크게 놓친 수 ${Math.min(3, myBad(rv, me).length)}개 가운데 ${g.found}개를 스스로 찾았습니다.`), h('p', { class: 'sub' }, [rv.opening && `오프닝: ${rv.opening}`, g?.reason ?? rv.end].filter(Boolean).join(' · ')), graph(),
       h('div', { class: 'cols' },
         h('table', { class: 'marks' }, h('thead', {}, h('tr', {}, h('th', {}, name('w')), h('th', {}, '정확도'), h('th', {}, name('b'))), h('tr', { class: 'acc' }, h('td', {}, pct(s.w.accuracy)), h('td'), h('td', {}, pct(s.b.accuracy)))),
           h('tbody', {}, Object.keys(MARKS).map(row)), h('tbody', { class: 'phase' }, phase('open', '초반'), phase('middle', '중반'), phase('end', '끝내기'))),
@@ -150,6 +183,7 @@ function bench(el, { start, sans, game: g, note }) {
   function buttons() {
     fill(nav, btn('⏮', () => go(0), '', { 'aria-label': '처음' }), btn('◀', back, '', { 'aria-label': '한 수 뒤로' }), btn('▶', fwd, '', { 'aria-label': '한 수 앞으로' }), btn('⏭', () => go(main.length), '', { 'aria-label': '끝' }), btn('뒤집기', () => { b.flip(); show(); }),
       btn(engineOn ? '엔진 끄기' : '엔진 켜기', () => { engineOn = !engineOn; buttons(); show(); }, engineOn ? 'on' : '', { 'aria-pressed': String(engineOn) }));
+    if (quiz) { nav.lastChild.remove(); tools.replaceChildren(); return; }   // 찾는 동안에는 엔진을 켤 수 없다
     if (scan) { fill(tools, btn('분석 멈추기', () => { scan.abort(); scan = null; buttons(); show(); })); return; }
     const field = h('textarea', { rows: 3, 'aria-label': '기보(PGN)나 국면(FEN)', placeholder: '기보(PGN)나 국면(FEN)을 붙여 넣으세요' }), msg = h('p', { class: 'say bad' });
     const imp = !g && h('details', {}, h('summary', {}, '기보 불러오기'), field, h('div', { class: 'row' }, btn('불러오기', () => {

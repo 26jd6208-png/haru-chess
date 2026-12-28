@@ -2,6 +2,7 @@
 import { Chess } from '../vendor/chess.js';
 import { THEMES } from '../data/themes.js';
 import { fresh } from './store.js';
+import { SLIPS } from './review.js';
 
 const KEY = /^[\w/-]{1,60}$/, DATE = /^\d{4}-\d\d-\d\d$/, UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 const num = (v, lo, hi, d = lo) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
@@ -21,7 +22,8 @@ function game(g) {
   const sans = list(g.sans, 1000);
   try { const c = new Chess(g.start); for (const s of sans) c.move(s); } catch { return null; }
   // 엔진 기록(evals)은 받지 않는다. 다시 열면 그때 분석한다.
-  return drop({ id: g.id, date: g.date, bot: text(g.bot, 20), elo: num(g.elo, 0, 4000), side: g.side, result: g.result, reason: text(g.reason, 80), start: g.start, sans, kind: key(g.kind) ? g.kind : 'bot', acc: g.acc ? { w: num(g.acc.w, 0, 100), b: num(g.acc.b, 0, 100) } : undefined, added: g.added ? num(g.added, 0, 3) : undefined });
+  return drop({ id: g.id, date: g.date, bot: text(g.bot, 20), elo: num(g.elo, 0, 4000), side: g.side, result: g.result, reason: text(g.reason, 80), start: g.start, sans, kind: key(g.kind) ? g.kind : 'bot', acc: g.acc ? { w: num(g.acc.w, 0, 100), b: num(g.acc.b, 0, 100) } : undefined, added: g.added ? num(g.added, 0, 3) : undefined,
+    found: typeof g.found === 'number' ? Math.round(num(g.found, 0, 3)) : undefined, slip: g.slip ? { big: Math.round(num(g.slip.big, 0, 500)), bad: Math.round(num(g.slip.bad, 0, 500)), th: map(g.slip.th, (k) => Object.hasOwn(SLIPS, k), (v) => Math.round(num(v, 0, 500))) } : undefined });
 }
 function plan(p) {
   if (!p || !date(p.day)) return null;

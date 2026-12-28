@@ -6,7 +6,7 @@ import { addDays } from './store.js';
 const MARK = /H1\.([\w-]{20,})/;
 // 길이를 맞추려고 뒤로 갈수록 더 아까운 것을 뺀다
 const TRIM = [['지난 판', (s) => { s.games = []; }], ['푼 문제 목록', (s) => { s.seen = {}; }], ['석 달보다 오래된 실력 그래프', (s) => { s.history = thin(thick(s.history).slice(-90)); }],
-  ['내 판에서 놓친 장면', (s) => { s.review = s.review.filter((r) => Array.isArray(r)); }], ['나중에 볼 복습 문제', (s) => { s.review = s.review.sort((a, b) => (a[3] < b[3] ? -1 : 1)).slice(0, 25); }], ['복습 문제', (s) => { s.review = []; }]];
+  ['내 판과 안전 확인에서 놓친 장면', (s) => { s.review = s.review.filter((r) => Array.isArray(r)); }], ['나중에 볼 복습 문제', (s) => { s.review = s.review.sort((a, b) => (a[3] < b[3] ? -1 : 1)).slice(0, 25); }], ['복습 문제', (s) => { s.review = []; }]];
 
 // 날짜마다 적힌 값: {날짜: 값} → [첫 날짜, 값, 0, 0, 값, …]. 날짜 글자가 코드의 대부분을 차지해서 줄인다.
 function thin(rows) {

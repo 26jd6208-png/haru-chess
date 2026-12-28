@@ -4,6 +4,7 @@ import { OPENINGS } from '../data/openings.js';
 import { ENDGAMES } from '../data/endgames.js';
 import { THEMES } from '../data/themes.js';
 import { dueReviews, themeScore } from './store.js';
+import { SLIPS } from './review.js';
 
 const dayNumber = (key) => { const [y, m, d] = key.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86400000); };
 
@@ -27,7 +28,30 @@ export function nextOpening(s, today) {
 }
 export const nextEndgame = (s) => ENDGAMES.find((e) => !s.endgames[e.id]?.won) ?? [...ENDGAMES].sort((a, b) => (s.endgames[a.id].at ?? 0) - (s.endgames[b.id].at ?? 0))[0];
 
-const MAIN = ['opening', 'endgame', 'bot', 'opening', 'convert', 'endgame', 'hold'];
+// 최근에 분석한 다섯 판에서 되풀이된 내 실수: [[종류, 횟수]] 많은 것부터. 한 번뿐인 것은 우연일 수 있어 뺀다.
+export function slipsOf(s) {
+  const sum = {};
+  for (const g of s.games.filter((x) => x.slip).slice(0, 5)) for (const [k, n] of Object.entries(g.slip.th)) sum[k] = (sum[k] ?? 0) + n;
+  return Object.entries(sum).filter(([, n]) => n > 1).sort((x, y) => y[1] - x[1]);
+}
+// 섞어 풀 주제: 끝낸 수업의 주제와 풀어 본 주제. 처음이라 적으면 기본 전술로 채운다.
+const BASIC = ['hangingPiece', 'mateIn1', 'fork', 'mateIn2'];
+export function mixThemes(s, n, random = Math.random) {
+  const done = LESSONS.filter((l) => s.lessons[l.id] && l.theme !== 'mix').map((l) => l.theme), all = new Set([...done, ...Object.keys(s.themes)].filter((k) => THEMES[k] && k !== 'mix'));
+  for (const k of BASIC) if (all.size < 4) all.add(k);
+  const often = Object.fromEntries(slipsOf(s)), newest = done.at(-1), tried = s.themes[newest] ?? [0, 0], out = [];
+  // 막 배운 주제는 몇 번 풀어 볼 때까지만 이름을 알려 주고 앞에 둔다
+  if (newest && tried[0] + tried[1] < 6) for (let i = 0; i < Math.floor(n / 4); i++) out.push({ theme: newest, named: true });
+  while (out.length < n) {
+    const pool = [...all].filter((k) => k !== out.at(-1)?.theme).map((k) => [k, (1.2 - themeScore(s, k)) * (1 + Math.min(3, often[k] ?? 0))]);
+    let r = random() * pool.reduce((t, x) => t + x[1], 0); out.push({ theme: (pool.find((x) => (r -= x[1]) < 0) ?? pool.at(-1))[0], named: false });
+  }
+  return out;
+}
+
+// 화·목·토는 대국하는 날, 나머지는 공부하는 날. 첫 수업 전에는 늘 공부부터.
+export const isGameDay = (s, day) => [2, 4, 6].includes((dayNumber(day) + 4) % 7) && Object.keys(s.lessons).length > 0;
+const MAIN = ['opening', 'endgame', 'convert', 'opening', 'endgame', 'hold'];
 const HEAD = ['visual', 'recall', 'squares', 'replay', 'blind'];
 
 function mainTask(kind, s, day) {
@@ -46,26 +70,33 @@ const headTask = (kind) => ({
 }[kind]);
 
 export function makePlan(s, day) {
-  const n = dayNumber(day), budget = s.minutes, tasks = [];
-  const due = dueReviews(s, day).length;
-  if (due) tasks.push({ kind: 'review', min: Math.min(8, Math.ceil(due * 0.8)), title: '틀린 문제 복습', sub: `${Math.min(due, 10)}문제`, go: 'review', count: Math.min(due, 10) });
-  const lesson = nextLesson(s);
-  if (lesson) tasks.push({ kind: 'lesson', min: 6, title: `수업: ${lesson.title}`, sub: lesson.unitName, go: `lesson/${lesson.id}`, id: lesson.id });
+  const n = dayNumber(day), week = Math.floor((n + 4) / 7), dow = (n + 4) % 7, budget = s.minutes, long = budget >= 60, short = budget <= 15, tasks = [], game = isGameDay(s, day);
+  const slip = slipsOf(s), often = slip.find(([k]) => THEMES[k]), hangs = slip.some(([k]) => k === 'safe');
+  const due = Math.min(dueReviews(s, day).length, short ? 5 : 10);
+  if (due) tasks.push({ kind: 'review', min: Math.ceil(due * 0.8), title: '틀린 문제 복습', sub: `${due}문제`, go: 'review', count: due });
 
-  const sets = budget >= 60 ? 2 : 1, count = budget <= 15 ? 5 : 8;
-  // 수업 주제를 먼저 연습하고, 그다음 약한 주제. 수업이 다 끝났으면 약한 주제만.
-  const themes = [lesson?.theme && lesson.theme !== 'mix' ? lesson.theme : weakTheme(s)];
-  // 내일 수업에서 풀 주제는 비켜 간다. 이틀 내리 같은 주제가 나오지 않게.
-  const soon = nextLesson(s, 1)?.theme;
-  while (themes.length < sets + 1) themes.push(weakTheme(s, [...themes, soon]));
-  // 수업이 있는 날에도 이틀에 한 번은 약한 주제로
-  const order = lesson && n % 2 ? [themes[1], themes[0], ...themes.slice(2)] : themes;
-  for (const t of order.slice(0, sets)) tasks.push({ kind: 'puzzles', min: Math.round(count * 1.1), title: `퍼즐: ${THEMES[t].name}`, sub: `${count}문제`, go: `puzzles/${t}/${count}`, theme: t, count });
+  const safeTask = () => { const c = short ? 3 : hangs || long ? 8 : 5; tasks.push({ kind: 'safe', min: Math.round(c * 0.8), title: '두기 전 안전 확인', sub: hangs ? `${c}번. 내 판에서 말이 자주 공짜로 잡혔습니다` : `두려는 수가 안전한지 ${c}번`, go: `safe/${c}`, count: c }); };
+  const mixTask = (c) => tasks.push({ kind: 'puzzles', min: Math.round(c * 1.1), title: '섞어 풀기', sub: `이름 없이 ${c}문제${often ? `. 내 판에서 잦은 실수(${SLIPS[often[0]][2]})를 더 넣음` : ''}`, go: `puzzles/learned/${c}`, count: c });
+  const lessonTask = () => { const l = nextLesson(s); if (l) tasks.push({ kind: 'lesson', min: 6, title: `수업: ${l.title}`, sub: l.unitName, go: `lesson/${l.id}`, id: l.id }); return l; };
+  // 약한 주제 하나만 파고드는 묶음: 시간이 넉넉한 날과 수업을 다 끝낸 뒤에만
+  const weakTask = () => { const t = often?.[0] ?? weakTheme(s, [nextLesson(s, 1)?.theme]); tasks.push({ kind: 'puzzles', min: 9, title: `퍼즐: ${THEMES[t].name}`, sub: '8문제', go: `puzzles/${t}/8`, theme: t, count: 8 }); };
+  // 공부하는 날의 돌아가는 훈련. 내 판에서 흔들린 쪽(오프닝, 엔드게임)이 있으면 한 주에 한 번은 그것으로 바꾼다.
+  const turn = week * 4 + [0, 1, 1, 2, 2, 3, 3][dow], shaky = slip.find(([k]) => k === 'open' || k === 'end')?.[0], main = dow === 5 && shaky ? { open: 'opening', end: 'endgame' }[shaky] : MAIN[turn % MAIN.length];
 
-  if (budget > 15) tasks.push(mainTask(MAIN[n % MAIN.length], s, day));
-  if (budget >= 60) tasks.push(mainTask(MAIN[n % MAIN.length] === 'bot' ? 'endgame' : 'bot', s, day));
-  tasks.push(headTask(HEAD[n % HEAD.length]));
-  return { day, minutes: budget, tasks: tasks.map((t) => ({ ...t, done: false })) };
+  if (game) {
+    if (long) lessonTask();
+    tasks.push(mainTask('bot', s, day), { kind: 'mine', min: 5, title: '내 실수 찾기', sub: '엔진 답을 보기 전에 먼저 짚어 보기', go: 'mine' });
+    if (!short) safeTask();
+    if (long) { mixTask(10); weakTask(); }
+  } else {
+    const lesson = lessonTask(), head = dow === 1 || dow === 5;
+    if (!lesson && !short) weakTask();
+    mixTask(long ? 10 : short || head ? 5 : 8); safeTask();
+    if (!short) tasks.push(mainTask(main, s, day));
+    if (long) { weakTask(); tasks.push(mainTask('bot', s, day)); }
+    if (head && !short || long) tasks.push(headTask(HEAD[turn % HEAD.length]));
+  }
+  return { day, minutes: budget, tasks: tasks.filter((t, i) => tasks.findIndex((x) => x.go === t.go) === i).map((t) => ({ ...t, done: false })) };
 }
 
 // 오늘 과제가 없거나 날이 바뀌었으면 새로 만든다

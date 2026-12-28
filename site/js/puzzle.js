@@ -6,6 +6,7 @@ import { makeBoard, moveUci, uciOf } from './board.js';
 import { h, fill, btn, say, sound } from './ui.js';
 import { describe, winPct } from './review.js';
 import { search } from './engine.js';
+import { question, NAMES } from './tactics.js';
 
 const cache = {};
 export async function loadTheme(key) {
@@ -27,7 +28,7 @@ const solverOf = (p) => { const t = p.fen.split(' ')[1]; return (p.kind === 'mis
 
 // p: {fen, moves} 첫 수는 상대 수. kind 'mistake' 면 상대 수 없이 바로 시작하고 엔진으로 채점한다.
 // → { won: 처음부터 끝까지 한 번에 맞혔나 }
-export function playPuzzle(host, p, { tip = true, quick = false, title = '' } = {}) {
+export function playPuzzle(host, p, { tip = true, quick = false, ask = false, title = '' } = {}) {
   return new Promise((resolve) => {
     const side = solverOf(p), ms = p.moves.split(' '), ko = side === 'white' ? '백' : '흑';
     const msg = h('p', { class: 'say', 'aria-live': 'polite' }), notes = h('div', { class: 'notes' }), row = h('div', { class: 'row' });
@@ -41,13 +42,15 @@ export function playPuzzle(host, p, { tip = true, quick = false, title = '' } = 
     function end() {
       over = true; b.allow(null);
       const key = p.kind === 'mistake' ? 0 : 1, c = new Chess(p.fen); if (key) moveUci(c, ms[0]);
-      const from = c.fen(), san = moveUci(new Chess(from), ms[key]).san, sans = [];
+      const q = ask && question(p, p.theme), from = c.fen(), san = moveUci(new Chess(from), ms[key]).san, sans = [];
       for (const u of ms.slice(key)) sans.push(moveUci(c, u).san);
-      fill(notes, h('p', {}, h('b', {}, san), ' ', describe(from, san).slice(0, 3).join('. ') + (describe(from, san).length ? '.' : '')),
+      const told = (first) => fill(notes, first, h('p', {}, h('b', {}, san), ' ', describe(from, san).slice(0, 3).join('. ') + (describe(from, san).length ? '.' : '')),
         sans.length > 1 && h('p', { class: 'san' }, '수순: ' + sans.join(' ')), p.note && h('p', {}, p.note),
         tip && THEMES[p.theme]?.tip && h('p', { class: 'sub' }, `${THEMES[p.theme].name}: ${THEMES[p.theme].tip}`));
+      // 이름을 모르고 풀었으면 무엇이었는지 스스로 고른 다음에 풀이를 보여 준다
+      if (q) fill(notes, h('p', { class: 'label' }, '어떤 전술이었나요?'), h('div', { class: 'row', role: 'group', 'aria-label': '전술 이름' }, q.options.map((k) => btn(NAMES[k], () => told(h('p', { class: 'say ' + (k === q.right ? 'good' : 'bad') }, k === q.right ? `네, ${NAMES[k]}입니다.` : `${NAMES[q.right]}입니다. 이 국면에는 ${NAMES[k]}의 조건이 없습니다.`)))))); else told(null);
       fill(row, btn('다음', () => finish(), 'primary'), h('a', { class: 'btn', href: '#/analysis?fen=' + encodeURIComponent(from) }, '분석판에서 보기'));
-      if (quick) finish(); else row.firstChild.focus();
+      if (quick) finish(); else (q ? notes.querySelector('button') : row.firstChild).focus();
     }
     function finish() { if (dead) return; dead = true; b.destroy(); resolve({ won: !failed }); }
     function wrong(text) {

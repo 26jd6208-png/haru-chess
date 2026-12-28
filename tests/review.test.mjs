@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { reviewGame, exchange, describe, hanging, josa, ro, moveAccuracy, winPct, MARKS } from '../site/js/review.js';
+import { reviewGame, exchange, describe, hanging, josa, ro, moveAccuracy, winPct, MARKS, slips, takeaways, myBad } from '../site/js/review.js';
 import { Chess } from '../site/vendor/chess.js';
 
 const book = JSON.parse(readFileSync(new URL('../site/data/book.json', import.meta.url)));
@@ -41,4 +41,9 @@ test('조사와 정확도', () => {
   assert.equal(josa('Qb3', '이', '가'), 'Qb3이'); assert.equal(josa('Nf5+', '이', '가'), 'Nf5+가');
   assert.equal(ro('Rd8'), 'Rd8로'); assert.equal(ro('Qb3+'), 'Qb3+으로');
   assert.ok(moveAccuracy(0) > 99); assert.equal(moveAccuracy(100), 0); assert.equal(winPct(0), 50);
+});
+test('내 실수 세기: 큰 실수 수와 종류, 배울 점이 서로 맞는다', () => {
+  const r = run('club'), s = slips(r, 'w'); assert.equal(s.big, r.moves.filter((m) => m.side === 'w' && m.mark === 'blunder').length); assert.equal(s.big, 1);   // Nxf7
+  assert.equal(s.bad, myBad(r, 'w').length); assert.equal(s.th.open, 2); assert.ok(s.th.safe >= 1);
+  assert.equal(takeaways(r, 'w').length, Math.min(3, Object.keys(s.th).length)); assert.deepEqual(slips({ moves: [] }, 'w'), { big: 0, bad: 0, th: {} });
 });

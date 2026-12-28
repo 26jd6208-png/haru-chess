@@ -52,3 +52,8 @@ test('화면에 그린 QR 을 읽으면 같은 주소가 나온다', async () =>
   for (let y = 0; y < n * k; y++) for (let x = 0; x < n * k; x++) if (q.isDark(Math.floor(y / k), Math.floor(x / k))) px.fill(0, ((y + 4 * k) * W + x + 4 * k) * 4, ((y + 4 * k) * W + x + 4 * k) * 4 + 3);
   assert.equal(jsQR(px, W, W)?.data, url); console.log('QR 한 변', n, '칸');
 });
+test('내 판의 실수 기록도 따라가고, 모르는 종류는 버린다', async () => {
+  const base = await student(1), g = { ...base.games[0], found: 2, slip: { big: 3, bad: 5, th: { fork: 2, '<img>': 9, toString: 1 } } };
+  const got = (await unpack((await pack({ ...base, games: [g] })).code, loadTheme)).games[0];
+  assert.equal(got.found, 2); assert.deepEqual(got.slip, { big: 3, bad: 5, th: { fork: 2 } });
+});
